@@ -1,0 +1,36 @@
+{
+  "generatedAt": "2026-12-23T17:47:36.376Z",
+  "environment": {
+    "nodeVersion": "v24.19.0",
+    "platform": "win32",
+    "arch": "x64",
+    "clusterNodes": 3
+  },
+  "baseline": {
+    "label": "Naive Baseline (No Idempotency, No Mutex, No WAL, No Reconcile)",
+    "duplicateDebits": 9,
+    "overdraftViolations": 3,
+    "lostAcceptedRecords": 10,
+    "balanceDiscrepancyINR": 4500,
+    "reconciliationSuccess": false,
+    "reconciliationTimeMs": null
+  },
+  "aegis": {
+    "label": "AegisLedger (3 Independent Processes, WAL, Quorum, Mutex, Reconcile)",
+    "duplicateDebits": 0,
+    "replayFinalAliceBalance": 9500,
+    "conflictCaught": true,
+    "overdraftViolations": 0,
+    "concurrentBurstAcceptedOf8": 5,
+    "availableDuringCrashOf3": 3,
+    "lostAcceptedRecords": 0,
+    "balanceDiscrepancyINR": 0,
+    "moneyConservedAllNodes": true,
+    "walIntegrityAllOk": true,
+    "reconciliationSuccess": true,
+    "reconciliationTimeMs": 261,
+    "throughputTxPerSec": 24,
+    "p50LatencyMs": 46,
+    "p95LatencyMs": 48
+  }
+}

@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AegisLedger — Fault-Tolerant Payment Reconciliation (PS-02)</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121a30;
+      --surface-2: #18233f;
+      --border: #253459;
+      --text: #e6ecf8;
+      --muted: #93a4c8;
+      --accent: #6c63ff;
+      --accent-2: #38bdf8;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at top right, #161f3d 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+    .container { max-width: 1380px; margin: 0 auto; padding: 18px 22px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 16px;
+    }
+    .brand h1 { font-size: 1.45rem; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+    .brand .pill {
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 3px 9px; border-radius: 999px; background: rgba(108, 99, 255, 0.2);
+      border: 1px solid var(--accent); color: #c4bfff;
+    }
+    .brand p { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+    .status-strip { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 12px; font-size: 0.78rem; display: flex; align-items: center; gap: 8px;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+    .dot.bad { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+    @media (max-width: 1024px) {
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .card h2 {
+      font-size: 0.92rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+      margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .node-card { position: relative; transition: border-color 0.2s; }
+    .node-card.healthy { border-color: rgba(16, 185, 129, 0.45); }
+    .node-card.partitioned { border-color: rgba(245, 158, 11, 0.65); }
+    .node-card.down { border-color: rgba(239, 68, 68, 0.75); opacity: 0.9; }
+    .node-title { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .node-role { color: var(--muted); font-size: 0.78rem; margin-bottom: 8px; }
+    .badge {
+      font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+      font-family: var(--mono); text-transform: uppercase;
+    }
+    .badge.ok { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .badge.warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge.bad { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .badge.info { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+
+    .node-meta {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-family: var(--mono);
+      font-size: 0.74rem; color: var(--muted); margin-bottom: 10px;
+      background: var(--surface-2); padding: 8px 10px; border-radius: 8px;
+    }
+    .node-meta strong { color: var(--text); }
+    .node-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    button {
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); padding: 7px 11px; border-radius: 8px; font-size: 0.78rem;
+      font-weight: 600; transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--accent-2); transform: translateY(-1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    button.primary { background: linear-gradient(135deg, var(--accent), #4f46e5); border-color: #7c74ff; }
+    button.success { background: rgba(16, 185, 129, 0.2); border-color: var(--ok); color: #a7f3d0; }
+    button.warn { background: rgba(245, 158, 11, 0.18); border-color: var(--warn); color: #fde68a; }
+    button.danger { background: rgba(239, 68, 68, 0.18); border-color: var(--bad); color: #fecaca; }
+
+    .demo-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .toast {
+      margin-top: 10px; font-size: 0.8rem; padding: 8px 12px; border-radius: 8px;
+      background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd; font-family: var(--mono); min-height: 36px; display: flex; align-items: center;
+    }
+
+    .form-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; align-items: end; }
+    @media (max-width: 900px) { .form-row { grid-template-columns: 1fr 1fr; } }
+    label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
+    select, input {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 7px 9px; font-size: 0.8rem; font-family: var(--sans);
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid rgba(37, 52, 89, 0.65); }
+    th { color: var(--muted); font-size: 0.71rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .mono { font-family: var(--mono); }
+    .drift { background: rgba(239, 68, 68, 0.16); color: #fca5a5; font-weight: 700; }
+    .scroll { max-height: 300px; overflow-y: auto; }
+    .feed-item {
+      padding: 6px 8px; border-bottom: 1px solid rgba(37, 52, 89, 0.5);
+      font-size: 0.76rem; font-family: var(--mono);
+    }
+    .feed-item .ts { color: var(--muted); margin-right: 6px; }
+    .unresolved-item {
+      background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 0.78rem;
+    }
+    .unresolved-item .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .empty { color: var(--muted); font-size: 0.8rem; font-style: italic; padding: 8px 0; }
+    .bench-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 800px) { .bench-grid { grid-template-columns: 1fr; } }
+    .bench-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+    }
+    .bench-box .label { font-size: 0.72rem; color: var(--muted); }
+    .bench-box .vals { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; font-family: var(--mono); }
+    .bench-box .aegis { color: var(--ok); font-size: 1.05rem; font-weight: 700; }
+    .bench-box .base { color: #fca5a5; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>AegisLedger <span class="pill">INVENTRA 2026 · PS-02</span></h1>
+        <p>Fault-Tolerant Distributed Digital Payment Reconciliation — 3 Independent OS Processes · Hash-Chained WAL · Quorum Lifecycle</p>
+      </div>
+      <div class="status-strip">
+        <div class="kpi"><span id="aliveDot" class="dot ok"></span><span id="aliveText">3/3 Nodes Online</span></div>
+        <div class="kpi"><span id="convDot" class="dot ok"></span><span id="convText">Converged</span></div>
+        <div class="kpi"><span id="moneyDot" class="dot ok"></span><span id="moneyText">₹36,000 Conserved</span></div>
+        <div class="kpi"><span id="unresDot" class="dot ok"></span><span id="unresText">0 Unresolved</span></div>
+      </div>
+    </header>
+
+    <!-- 3 Independent Nodes -->
+    <div id="nodesGrid" class="grid-3"></div>
+
+    <!-- One-Click Winning Demo Control Deck -->
+    <div class="card" style="margin-bottom: 14px;">
+      <h2>
+        <span>Fault Injection &amp; Required Demo Controls</span>
+        <span class="mono" style="font-size:0.72rem; color:#7dd3fc;">Fictional accounts only — simulated clearing environment</span>
+      </h2>
+      <div class="demo-bar">
+        <button class="primary" onclick="runConcurrentBurst()">1. Concurrent Burst (5 Tx)</button>
+        <button class="warn" onclick="replayLastTx()">2. Replay Last Request (Idempotency)</button>
+        <button class="warn" onclick="triggerPayloadConflict()">3. Inject Payload Conflict</button>
+        <button class="warn" onclick="createOrphanPending()">4. Simulate Delayed/Orphan PENDING</button>
+        <button class="success" onclick="runReconcile()">5. Run Anti-Entropy Reconciliation</button>
+        <button class="danger" id="tamperBtn" onclick="simulateWalTamper()">6. Simulate WAL Tamper</button>
+        <button class="success" id="restoreBtn" style="display:none;" onclick="restoreWal()">Restore Clean WAL</button>
+        <button onclick="resetCluster()">Reset Cluster</button>
+      </div>
+      <div id="toast" class="toast">Ready. Click any demo step above or submit a custom payment below.</div>
+    </div>
+
+    <!-- Custom Payment Submission -->
+    <div class="card" style="margin-bottom: 14px;">
+      <h2>Submit Payment to Any Independent Node</h2>
+      <div class="form-row">
+        <div>
+          <label>Gateway Node</label>
+          <select id="txNode">
+            <option value="node-customer">node-customer (:4001)</option>
+            <option value="node-merchant">node-merchant (:4002)</option>
+            <option value="node-processor">node-processor (:4003)</option>
+          </select>
+        </div>
+        <div>
+          <label>From (Customer)</label>
+          <select id="txFrom">
+            <option value="cust-alice">Alice Rao (cust-alice)</option>
+            <option value="cust-bob">Bob Nair (cust-bob)</option>
+            <option value="cust-carol">Carol Iyer (cust-carol)</option>
+          </select>
+        </div>
+        <div>
+          <label>To (Merchant)</label>
+          <select id="txTo">
+            <option value="merch-metro">MetroMart Retail (merch-metro)</option>
+            <option value="merch-cafe">SpiceCafe Express (merch-cafe)</option>
+            <option value="merch-tech">VoltTech Store (merch-tech)</option>
+          </select>
+        </div>
+        <div>
+          <label>Amount (INR)</label>
+          <input id="txAmount" type="number" min="1" value="500" />
+        </div>
+        <div>
+          <button class="primary" style="width:100%;" onclick="submitCustomTx()">Send Payment</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Balances Matrix & Unresolved Review Queue -->
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span>Side-by-Side Balance Matrix</span>
+          <span id="driftTag" class="badge ok">ZERO DRIFT</span>
+        </h2>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Account</th>
+                <th>node-customer</th>
+                <th>node-merchant</th>
+                <th>node-processor</th>
+              </tr>
+            </thead>
+            <tbody id="balanceBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Unresolved / Discrepancy Review Queue</span>
+          <span class="mono" style="font-size:0.72rem;color:var(--muted);">Human-in-the-loop</span>
+        </h2>
+        <div id="unresolvedList" class="scroll"></div>
+      </div>
+    </div>
+
+    <!-- Transactions & Controller / Audit Event Feed -->
+    <div class="grid-2">
+      <div class="card">
+        <h2>Transaction Lifecycle Ledger (<span id="txCount">0</span>)</h2>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Tx ID</th>
+                <th>Route</th>
+                <th>Amount</th>
+                <th>State</th>
+                <th>ACKs</th>
+              </tr>
+            </thead>
+            <tbody id="txBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Live Audit &amp; Controller Events</h2>
+        <div id="eventFeed" class="scroll"></div>
+      </div>
+    </div>
+
+    <!-- Evaluation Benchmark Summary (Loaded from results/evaluation-results.json) -->
+    <div class="card">
+      <h2>
+        <span>Measured Evaluation Evidence: Naive Baseline vs AegisLedger</span>
+        <span class="mono" style="font-size:0.72rem;color:var(--muted);">From real HTTP cluster benchmark</span>
+      </h2>
+      <div id="benchmarkPanel" class="empty">Run <code>node scripts/benchmark.js</code> to generate live evaluation evidence.</div>
+    </div>
+  </div>
+
+  <script>
+    let lastSubmitted = null;
+    let latestCluster = null;
+
+    function setToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.borderColor = isError ? 'rgba(239,68,68,0.6)' : 'rgba(56,189,248,0.35)';
+      el.style.color = isError ? '#fecaca' : '#bae6fd';
+    }
+
+    function fmtINR(n) {
+      if (n === null || n === undefined) return '—';
+      return '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    }
+
+    function stateBadge(state) {
+      if (state === 'CONFIRMED') return `<span class="badge ok">${state}</span>`;
+      if (state === 'PENDING' || state === 'UNRESOLVED_REVIEW') return `<span class="badge warn">${state}</span>`;
+      if (state === 'FAILED' || state === 'REVERSED') return `<span class="badge bad">${state}</span>`;
+      return `<span class="badge info">${state}</span>`;
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts,
+      });
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    async function submitCustomTx() {
+      const payload = {
+        nodeId: document.getElementById('txNode').value,
+        from: document.getElementById('txFrom').value,
+        to: document.getElementById('txTo').value,
+        amount: Number(document.getElementById('txAmount').value),
+        idempotencyKey: 'ui-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+      };
+      lastSubmitted = payload;
+      const r = await api('/api/tx', { method: 'POST', body: JSON.stringify(payload) });
+      setToast(`${payload.from} -> ${payload.to} ${fmtINR(payload.amount)} [${payload.idempotencyKey}]: ${r.data?.tx?.state || r.data?.error || r.status}`, !r.ok);
+      refresh();
+    }
+
+    async function runConcurrentBurst() {
+      setToast('Dispatching 5 simultaneous payments across all 3 independent nodes...');
+      const r = await api('/api/demo/concurrent', { method: 'POST', body: '{}' });
+      const okCount = (r.data?.results || []).filter(x => x.ok).length;
+      lastSubmitted = {
+        nodeId: 'node-customer',
+        from: 'cust-alice',
+        to: 'merch-metro',
+        amount: 1200,
+        idempotencyKey: r.data?.results?.[0]?.data?.tx?.idempotencyKey || 'burst-fallback',
+      };
+      setToast(`Concurrent burst complete in ${r.data?.elapsedMs}ms — ${okCount}/5 processed cleanly with zero double-spends.`);
+      refresh();
+    }
+
+    async function replayLastTx() {
+      if (!lastSubmitted) {
+        setToast('Submit a payment or run Concurrent Burst first so we have a key to replay.', true);
+        return;
+      }
+      const r = await api('/api/tx', { method: 'POST', body: JSON.stringify(lastSubmitted) });
+      setToast(
+        r.data?.duplicatePrevented
+          ? `REPLAY BLOCKED: ${lastSubmitted.idempotencyKey} returned cached state (${r.data?.tx?.state}) — 0 extra debit/credit!`
+          : `Replay response: ${JSON.stringify(r.data?.message || r.data?.error || r.status)}`,
+        !r.ok
+      );
+      refresh();
+    }
+
+    async function triggerPayloadConflict() {
+      if (!lastSubmitted) {
+        setToast('Run a payment first so we can reuse its idempotency key with a tampered amount.', true);
+        return;
+      }
+      const tampered = { ...lastSubmitted, amount: lastSubmitted.amount + 777 };
+      const r = await api('/api/tx', { method: 'POST', body: JSON.stringify(tampered) });
+      setToast(
+        r.data?.conflictDetected
+          ? `CONFLICT QUARANTINED (HTTP 409): Same key ${tampered.idempotencyKey} sent with tampered amount ${fmtINR(tampered.amount)} — zero balance mutation!`
+          : `Conflict test response: ${r.status}`,
+        false
+      );
+      refresh();
+    }
+
+    async function createOrphanPending() {
+      const key = 'orphan-' + Date.now().toString(36);
+      const r = await api('/api/tx', {
+        method: 'POST',
+        body: JSON.stringify({
+          nodeId: 'node-customer',
+          from: 'cust-bob',
+          to: 'merch-tech',
+          amount: 400,
+          idempotencyKey: key,
+          forceHoldOnly: true,
+        }),
+      });
+      setToast(`Created orphan PENDING (${r.data?.tx?.txId}) — funds held, never falsely finalized. Wait ~5s then Reconcile to flag for review!`);
+      refresh();
+    }
+
+    async function togglePartition(nodeId, currentlyPartitioned) {
+      await api('/api/node/faults', {
+        method: 'POST',
+        body: JSON.stringify({ nodeId, partitioned: !currentlyPartitioned }),
+      });
+      setToast(`${nodeId} is now ${!currentlyPartitioned ? 'PARTITIONED (isolated)' : 'RECONNECTED'}.`);
+      refresh();
+    }
+
+    async function toggleDelay(nodeId, currentDelay) {
+      const next = currentDelay > 0 ? 0 : 900;
+      await api('/api/node/faults', {
+        method: 'POST',
+        body: JSON.stringify({ nodeId, delayConfirmMs: next }),
+      });
+      setToast(`${nodeId} confirmation delay set to ${next}ms.`);
+      refresh();
+    }
+
+    async function crashNode(nodeId) {
+      const r = await api('/api/node/crash', { method: 'POST', body: JSON.stringify({ nodeId }) });
+      setToast(`Hard crash simulated: terminated ${nodeId} (PID ${r.data?.pid}). Remaining quorum stays available!`, true);
+      refresh();
+    }
+
+    async function restartNode(nodeId) {
+      setToast(`Restarting ${nodeId} and replaying hash-chained WAL...`);
+      const r = await api('/api/node/restart', { method: 'POST', body: JSON.stringify({ nodeId }) });
+      setToast(`${nodeId} restarted (PID ${r.data?.pid}, ready=${r.data?.ready}). Run Reconciliation to sync missed transactions!`);
+      refresh();
+    }
+
+    async function runReconcile() {
+      setToast('Running 2-pass anti-entropy reconciliation across all reachable nodes...');
+      const r = await api('/api/reconcile', { method: 'POST', body: '{}' });
+      setToast(`Reconciliation completed in ${r.data?.durationMs}ms — converged=${r.data?.clusterHealth?.converged}, unresolved=${r.data?.clusterHealth?.totalUnresolved}.`);
+      refresh();
+    }
+
+    async function resolveItem(txId, action) {
+      const r = await api('/api/unresolved/resolve', {
+        method: 'POST',
+        body: JSON.stringify({ txId, action, note: `Resolved via dashboard (${action})` }),
+      });
+      setToast(`Resolved ${txId} with action=${action.toUpperCase()}.`, !r.ok);
+      refresh();
+    }
+
+    async function simulateWalTamper() {
+      const r = await api('/api/node/tamper-wal', { method: 'POST', body: JSON.stringify({ nodeId: 'node-customer' }) });
+      if (!r.ok) {
+        setToast(r.data?.error || 'Submit at least one payment before tampering the WAL.', true);
+        return;
+      }
+      document.getElementById('tamperBtn').style.display = 'none';
+      document.getElementById('restoreBtn').style.display = 'inline-block';
+      setToast(`WAL TAMPER DETECTED on node-customer at seq #${r.data?.walIntegrity?.corruptedAtSeq}! SHA-256 hash chain broken — flagged immediately.`, true);
+      refresh();
+    }
+
+    async function restoreWal() {
+      const r = await api('/api/node/restore-wal', { method: 'POST', body: JSON.stringify({ nodeId: 'node-customer' }) });
+      document.getElementById('tamperBtn').style.display = 'inline-block';
+      document.getElementById('restoreBtn').style.display = 'none';
+      setToast(`Restored clean WAL backup on node-customer — integrity VERIFIED (${r.data?.walIntegrity?.entries} entries).`);
+      refresh();
+    }
+
+    async function resetCluster() {
+      await api('/api/reset', { method: 'POST', body: '{}' });
+      document.getElementById('tamperBtn').style.display = 'inline-block';
+      document.getElementById('restoreBtn').style.display = 'none';
+      lastSubmitted = null;
+      setToast('Cluster reset to clean genesis state (3/3 healthy nodes, ₹36,000 total).');
+      refresh();
+    }
+
+    function render(data) {
+      latestCluster = data;
+      const h = data.clusterHealth;
+
+      // Header KPIs
+      document.getElementById('aliveDot').className = 'dot ' + (h.aliveCount === 3 ? 'ok' : h.aliveCount >= 2 ? 'warn' : 'bad');
+      document.getElementById('aliveText').textContent = `${h.aliveCount}/${h.totalCount} Nodes Online`;
+
+      document.getElementById('convDot').className = 'dot ' + (h.converged ? 'ok' : 'warn');
+      document.getElementById('convText').textContent = h.converged ? 'Converged' : `Diverged (${h.uniqueDigests} digests)`;
+
+      const allConserved = h.conservationChecks.every(c => c.conserved);
+      const sampleTotal = h.conservationChecks[0]?.totalBalance ?? 36000;
+      document.getElementById('moneyDot').className = 'dot ' + (allConserved ? 'ok' : 'bad');
+      document.getElementById('moneyText').textContent = allConserved ? `${fmtINR(sampleTotal)} Conserved` : 'BALANCE MISMATCH!';
+
+      document.getElementById('unresDot').className = 'dot ' + (h.totalUnresolved === 0 ? 'ok' : 'warn');
+      document.getElementById('unresText').textContent = `${h.totalUnresolved} Unresolved`;
+
+      // Node cards
+      document.getElementById('nodesGrid').innerHTML = data.nodes.map(n => {
+        const cls = !n.alive ? 'down' : n.faults?.partitioned ? 'partitioned' : 'healthy';
+        const statusBadge = !n.alive
+          ? '<span class="badge bad">DOWN (CRASHED)</span>'
+          : n.faults?.partitioned
+          ? '<span class="badge warn">PARTITIONED</span>'
+          : n.faults?.delayConfirmMs > 0
+          ? `<span class="badge warn">DELAY ${n.faults.delayConfirmMs}ms</span>`
+          : '<span class="badge ok">HEALTHY</span>';
+        const integrity = n.alive
+          ? (n.walIntegrity?.ok ? `<span style="color:var(--ok)">VERIFIED (${n.walIntegrity?.entries})</span>` : '<span style="color:var(--bad)">TAMPERED!</span>')
+          : 'OFFLINE';
+        return `
+          <div class="card node-card ${cls}">
+            <div class="node-title">${n.id} ${statusBadge}</div>
+            <div class="node-role">${n.role} · :${n.port}</div>
+            <div class="node-meta">
+              <div>PID: <strong>${n.pid || '—'}</strong></div>
+              <div>Clock: <strong>${n.clock ?? '—'}</strong></div>
+              <div>WAL: <strong>${integrity}</strong></div>
+              <div>Txs: <strong>${n.transactions?.length ?? 0}</strong></div>
+              <div style="grid-column:span 2;">Digest: <strong>${n.digest ? n.digest.slice(0, 18) + '…' : '—'}</strong></div>
+            </div>
+            <div class="node-actions">
+              ${n.alive ? `
+                <button class="warn" onclick="togglePartition('${n.id}', ${!!n.faults?.partitioned})">${n.faults?.partitioned ? 'Reconnect' : 'Partition'}</button>
+                <button onclick="toggleDelay('${n.id}', ${n.faults?.delayConfirmMs || 0})">${(n.faults?.delayConfirmMs || 0) > 0 ? 'Clear Delay' : 'Delay 900ms'}</button>
+                <button class="danger" onclick="crashNode('${n.id}')">Crash Node</button>
+              ` : `
+                <button class="success" onclick="restartNode('${n.id}')">Restart &amp; Replay WAL</button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Balance matrix
+      const driftSet = new Set(h.balanceDriftAccounts.map(d => d.accountId));
+      const driftTag = document.getElementById('driftTag');
+      driftTag.className = 'badge ' + (driftSet.size === 0 ? 'ok' : 'bad');
+      driftTag.textContent = driftSet.size === 0 ? 'ZERO DRIFT' : `${driftSet.size} DRIFTED`;
+
+      const refNode = data.nodes.find(n => n.alive && Object.keys(n.balances || {}).length > 0);
+      const accountIds = refNode ? Object.keys(refNode.balances) : [];
+      document.getElementById('balanceBody').innerHTML = accountIds.map(id => {
+        const isDrift = driftSet.has(id);
+        const cells = data.nodes.map(n => {
+          const b = n.balances?.[id];
+          if (!b) return `<td class="mono">—</td>`;
+          const holdText = b.held > 0 ? ` <span style="color:var(--warn);font-size:0.7rem;">(hold ${fmtINR(b.held)})</span>` : '';
+          return `<td class="mono ${isDrift ? 'drift' : ''}">${fmtINR(b.balance)}${holdText}</td>`;
+        }).join('');
+        return `<tr><td><strong>${refNode.balances[id].name}</strong><br><span class="mono" style="color:var(--muted);font-size:0.7rem;">${id}</span></td>${cells}</tr>`;
+      }).join('');
+
+      // Unresolved queue
+      const unresEl = document.getElementById('unresolvedList');
+      if (!data.unresolvedQueue.length) {
+        unresEl.innerHTML = `<div class="empty">No unresolved discrepancies. All transactions are converged or cleanly quarantined when conflicts arise.</div>`;
+      } else {
+        unresEl.innerHTML = data.unresolvedQueue.map(u => `
+          <div class="unresolved-item">
+            <div class="row">
+              <div><span class="badge warn">${u.type}</span> <strong class="mono">${u.txId}</strong></div>
+              <span class="mono" style="color:var(--muted);font-size:0.7rem;">on ${u.seenOn.join(', ')}</span>
+            </div>
+            <div style="margin:6px 0;color:var(--text);">${u.reason}</div>
+            ${!String(u.type).includes('PAYLOAD_CONFLICT') ? `
+              <div style="display:flex;gap:6px;">
+                <button class="success" onclick="resolveItem('${u.txId}', 'confirm')">Operator: Confirm</button>
+                <button class="danger" onclick="resolveItem('${u.txId}', 'reverse')">Operator: Reverse &amp; Release Hold</button>
+              </div>
+            ` : `<div class="mono" style="color:#fcd34d;font-size:0.72rem;">Original tx protected; duplicate tampered request rejected (HTTP 409).</div>`}
+          </div>
+        `).join('');
+      }
+
+      // Transaction table (from healthiest primary node)
+      const primary = data.nodes.find(n => n.alive) || { transactions: [] };
+      document.getElementById('txCount').textContent = primary.transactions.length;
+      document.getElementById('txBody').innerHTML = primary.transactions.slice(0, 40).map(t => `
+        <tr>
+          <td class="mono">${t.txId.slice(0, 14)}</td>
+          <td>${t.from.replace('cust-', '')} → ${t.to.replace('merch-', '')}</td>
+          <td class="mono">${fmtINR(t.amount)}</td>
+          <td>${stateBadge(t.state)}</td>
+          <td class="mono" style="color:var(--muted);font-size:0.7rem;">${(t.acks || []).map(a => a.replace('node-', '')).join(', ')}</td>
+        </tr>
+      `).join('') || `<tr><td colspan="5" class="empty">No transactions yet.</td></tr>`;
+
+      // Live Event Feed
+      document.getElementById('eventFeed').innerHTML = (data.eventFeed || []).map(e => `
+        <div class="feed-item">
+          <span class="ts">${e.ts.slice(11, 19)}</span>
+          <strong style="color:#7dd3fc;">${e.type}</strong> ${e.message}
+        </div>
+      `).join('') || `<div class="empty">Waiting for activity...</div>`;
+    }
+
+    async function refresh() {
+      try {
+        const r = await api('/api/cluster');
+        if (r.ok) render(r.data);
+      } catch (err) {
+        setToast('Cluster supervisor unreachable: ' + err.message, true);
+      }
+    }
+
+    async function loadBenchmark() {
+      try {
+        const r = await api('/api/benchmark');
+        if (!r.data?.available) return;
+        const res = r.data.results;
+        const b = res.baseline;
+        const a = res.aegis;
+        document.getElementById('benchmarkPanel').className = 'bench-grid';
+        document.getElementById('benchmarkPanel').innerHTML = `
+          <div class="bench-box">
+            <div class="label">Duplicate Debits (Replay Attack)</div>
+            <div class="vals"><span class="aegis">Aegis: ${a.duplicateDebits}</span><span class="base">Baseline: ${b.duplicateDebits}</span></div>
+          </div>
+          <div class="bench-box">
+            <div class="label">Lost Accepted Records (Node Crash)</div>
+            <div class="vals"><span class="aegis">Aegis: ${a.lostAcceptedRecords}</span><span class="base">Baseline: ${b.lostAcceptedRecords}</span></div>
+          </div>
+          <div class="bench-box">
+            <div class="label">Final Balance Discrepancy</div>
+            <div class="vals"><span class="aegis">Aegis: ₹${a.balanceDiscrepancyINR}</span><span class="base">Baseline: ₹${b.balanceDiscrepancyINR}</span></div>
+          </div>
+          <div class="bench-box">
+            <div class="label">Concurrent Overdraft / Double-Spend</div>
+            <div class="vals"><span class="aegis">Aegis: ${a.overdraftViolations}</span><span class="base">Baseline: ${b.overdraftViolations}</span></div>
+          </div>
+          <div class="bench-box">
+            <div class="label">Reconciliation Time &amp; Convergence</div>
+            <div class="vals"><span class="aegis">${a.reconciliationTimeMs}ms (${a.reconciliationSuccess ? '100%' : 'FAIL'})</span><span class="base">N/A (no reconcile)</span></div>
+          </div>
+          <div class="bench-box">
+            <div class="label">Throughput / p50 / p95 Latency</div>
+            <div class="vals"><span class="aegis">${a.throughputTxPerSec} tx/s</span><span class="base">${a.p50LatencyMs}ms / ${a.p95LatencyMs}ms</span></div>
+          </div>
+        `;
+      } catch {
+        // silent
+      }
+    }
+
+    refresh();
+    loadBenchmark();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>

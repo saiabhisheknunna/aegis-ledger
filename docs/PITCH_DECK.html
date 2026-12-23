@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AegisLedger — INVENTRA 2026 Pitch Deck (PS-02)</title>
+  <style>
+    :root {
+      --bg: #080d1a;
+      --card: #11192e;
+      --border: #253459;
+      --text: #eef2ff;
+      --muted: #93a4c8;
+      --accent: #6c63ff;
+      --cyan: #38bdf8;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at top right, #1b1846 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: var(--sans);
+      overflow: hidden;
+      height: 100vh;
+    }
+    .slide {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      padding: 56px 78px 80px;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+    }
+    .slide.active { display: flex; }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 3.4rem; line-height: 1.08; letter-spacing: -0.03em; margin-bottom: 18px; }
+    h2 { font-size: 2.3rem; line-height: 1.15; letter-spacing: -0.02em; margin-bottom: 24px; }
+    .subtitle { font-size: 1.3rem; color: var(--muted); max-width: 820px; line-height: 1.5; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+    .pill {
+      padding: 7px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+      background: rgba(108, 99, 255, 0.16); border: 1px solid rgba(108, 99, 255, 0.55); color: #d6d2ff;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px;
+    }
+    .box h3 { font-size: 1.15rem; margin-bottom: 10px; color: #fff; }
+    .box p, .box li { color: var(--muted); font-size: 1rem; line-height: 1.55; }
+    .box ul { padding-left: 20px; }
+    .big-num { font-family: var(--mono); font-size: 2.6rem; font-weight: 800; color: var(--ok); }
+    .bad-num { font-family: var(--mono); font-size: 1.15rem; color: #fca5a5; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.96rem; background: var(--card); border-radius: 12px; overflow: hidden; }
+    th, td { padding: 11px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #162240; color: var(--cyan); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    td.ok { color: var(--ok); font-weight: 700; font-family: var(--mono); }
+    td.bad { color: #fca5a5; font-family: var(--mono); }
+    .flow {
+      display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+      margin: 18px 0;
+    }
+    .step {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 18px; font-family: var(--mono); font-size: 0.92rem; font-weight: 700;
+    }
+    .arrow { color: var(--cyan); font-size: 1.3rem; font-weight: 700; }
+    .nav {
+      position: fixed; bottom: 20px; left: 0; right: 0;
+      display: flex; justify-content: space-between; align-items: center; padding: 0 36px;
+      color: var(--muted); font-family: var(--mono); font-size: 0.85rem;
+    }
+    .nav button {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600;
+    }
+    .nav button:hover { border-color: var(--cyan); }
+    @media print {
+      body { overflow: visible; background: #080d1a; }
+      .slide { display: flex !important; page-break-after: always; height: 100vh; }
+      .nav { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Slide 1: Title -->
+  <section class="slide active">
+    <div class="eyebrow">INVENTRA 2026 · AltairX Tech · Problem Statement PS-02</div>
+    <h1>AegisLedger</h1>
+    <p class="subtitle">Fault-Tolerant Distributed Digital Payment Reconciliation System.<br/>
+    Three independent OS processes. Zero duplicate debits. Zero lost records. Provable convergence.</p>
+    <div class="pill-row">
+      <span class="pill">3 Real Processes (:4001–4003)</span>
+      <span class="pill">SHA-256 Hash-Chained WAL</span>
+      <span class="pill">2/3 Quorum Commit</span>
+      <span class="pill">Zero Dependencies</span>
+      <span class="pill">Fictional Data Only</span>
+    </div>
+  </section>
+
+  <!-- Slide 2: The Problem -->
+  <section class="slide">
+    <div class="eyebrow">01 · The Real-World Problem</div>
+    <h2>Why Distributed Payments Drift &amp; Double-Charge</h2>
+    <div class="grid-3">
+      <div class="box">
+        <h3>Network Partitions</h3>
+        <p>A payment succeeds at the customer wallet gateway, times out at the merchant acquirer, and stays pending at the clearing processor.</p>
+      </div>
+      <div class="box">
+        <h3>Retries &amp; Replays</h3>
+        <p>Clients blindly retry uncertain requests. Without idempotency + payload hashing, retries cause silent duplicate debits and merchant disputes.</p>
+      </div>
+      <div class="box">
+        <h3>Crashes &amp; Race Conditions</h3>
+        <p>In-memory state vanishes on node crash, while concurrent requests against one account trigger classic stale-read overdrafts.</p>
+      </div>
+    </div>
+    <p class="subtitle" style="margin-top:26px;font-size:1.05rem;">
+      <strong style="color:var(--warn);">Core Principle:</strong> A local or unverified acknowledgement must <em>never</em> be presented as final settlement.
+    </p>
+  </section>
+
+  <!-- Slide 3: Solution Overview -->
+  <section class="slide">
+    <div class="eyebrow">02 · Our Solution</div>
+    <h2>AegisLedger: Safety-First Settlement &amp; Reconciliation</h2>
+    <div class="grid-2">
+      <div class="box">
+        <h3>What Makes It Correct</h3>
+        <ul>
+          <li><strong>3 Independent OS Processes</strong> — Issuer (<code>:4001</code>), Acquirer (<code>:4002</code>), Processor (<code>:4003</code>) with isolated memory &amp; disk WALs.</li>
+          <li><strong>Idempotency + Conflict Guard</strong> — Exact replays return cached state (<code>0</code> extra debits). Tampered payloads return HTTP <code>409</code>.</li>
+          <li><strong>Per-Account FIFO Mutex</strong> — Sorted lock ordering prevents concurrent double-spends and deadlocks.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>What Makes It Resilient</h3>
+        <ul>
+          <li><strong>2-Phase Quorum Lifecycle</strong> — Funds reserved via <code>held</code> balance; commits only after <code>≥ 2/3</code> ACKs persist to WAL.</li>
+          <li><strong>SHA-256 Hash-Chained WAL</strong> — Survives hard <code>SIGTERM</code> crashes and exposes even a 1-field disk edit immediately.</li>
+          <li><strong>Human-in-the-Loop Queue</strong> — Ambiguous orphans/conflicts are quarantined in <code>UNRESOLVED_REVIEW</code>, never silently guessed.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 4: Architecture -->
+  <section class="slide">
+    <div class="eyebrow">03 · System Architecture</div>
+    <h2>Independent Nodes · Isolated Storage · Quorum Replication</h2>
+    <div class="grid-3">
+      <div class="box" style="border-color:rgba(16,185,129,0.5);">
+        <h3>node-customer (:4001)</h3>
+        <p>Customer Wallet Gateway</p>
+        <p class="mono" style="margin-top:8px;font-size:0.8rem;color:#7dd3fc;">PID #1 · data/node-customer.wal.jsonl</p>
+      </div>
+      <div class="box" style="border-color:rgba(56,189,248,0.5);">
+        <h3>node-merchant (:4002)</h3>
+        <p>Merchant Acquirer Node</p>
+        <p class="mono" style="margin-top:8px;font-size:0.8rem;color:#7dd3fc;">PID #2 · data/node-merchant.wal.jsonl</p>
+      </div>
+      <div class="box" style="border-color:rgba(108,99,255,0.6);">
+        <h3>node-processor (:4003)</h3>
+        <p>Clearinghouse / Quorum Vote</p>
+        <p class="mono" style="margin-top:8px;font-size:0.8rem;color:#7dd3fc;">PID #3 · data/node-processor.wal.jsonl</p>
+      </div>
+    </div>
+    <div class="flow" style="margin-top:28px;">
+      <span class="step">INITIATED</span><span class="arrow">→</span>
+      <span class="step">PENDING (HOLD)</span><span class="arrow">→</span>
+      <span class="step" style="border-color:var(--ok);color:var(--ok);">CONFIRMED (≥2/3 ACK)</span>
+    </div>
+    <div class="flow">
+      <span class="step" style="border-color:var(--warn);color:var(--warn);">UNRESOLVED_REVIEW</span><span class="arrow">→</span>
+      <span class="step">Operator Confirm / Reverse</span>
+    </div>
+    <p class="subtitle" style="text-align:center;margin:10px auto 0;font-size:0.95rem;">
+      Supervisor (<code>:4000</code>) orchestrates fault injection &amp; read-only dashboard — it holds <strong>zero</strong> authoritative balance state.
+    </p>
+  </section>
+
+  <!-- Slide 5: Innovation -->
+  <section class="slide">
+    <div class="eyebrow">04 · Key Innovations Beyond a Standard Demo</div>
+    <h2>Built Like a Real Financial Ledger</h2>
+    <div class="grid-3">
+      <div class="box">
+        <div class="big-num">261 ms</div>
+        <h3 style="margin-top:8px;">2-Pass Anti-Entropy</h3>
+        <p>Compares SHA-256 ledger digests across peers, heals missing txs, advances stale states monotonically, and flags orphans.</p>
+      </div>
+      <div class="box">
+        <div class="big-num">₹36,000</div>
+        <h3 style="margin-top:8px;">Conservation Invariant</h3>
+        <p>Live cross-node assertion proves total money supply never drifts during concurrent bursts, crashes, or partitions.</p>
+      </div>
+      <div class="box">
+        <div class="big-num">1-Click</div>
+        <h3 style="margin-top:8px;">Tamper Verification</h3>
+        <p>Corrupting a single WAL entry on disk immediately trips the SHA-256 hash-chain verifier on the live dashboard.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 6: Evaluation Evidence -->
+  <section class="slide">
+    <div class="eyebrow">05 · Measured Evaluation Evidence (No Fabricated Metrics)</div>
+    <h2>Naive Baseline vs AegisLedger (Live HTTP Benchmark)</h2>
+    <table>
+      <thead>
+        <tr><th>Metric (node scripts/benchmark.js · Node v24.19.0)</th><th>Naive Baseline</th><th>AegisLedger</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Duplicate debits (1 original + 9 replay retries)</td><td class="bad">9</td><td class="ok">0</td></tr>
+        <tr><td>Concurrent overdrafts (8 × ₹2,000 vs ₹10,000)</td><td class="bad">3</td><td class="ok">0 (5/8 accepted)</td></tr>
+        <tr><td>Lost accepted records (hard SIGTERM crash)</td><td class="bad">10</td><td class="ok">0</td></tr>
+        <tr><td>Cross-node balance discrepancy</td><td class="bad">₹4,500</td><td class="ok">₹0</td></tr>
+        <tr><td>Payload conflict detection (tampered key reuse)</td><td class="bad">Missed</td><td class="ok">Caught (HTTP 409)</td></tr>
+        <tr><td>Availability during 1/3 node crash</td><td class="bad">N/A</td><td class="ok">3/3 confirmed</td></tr>
+        <tr><td>Reconciliation convergence time</td><td class="bad">N/A</td><td class="ok">100% in 261 ms</td></tr>
+        <tr><td>Throughput / Latency (p50 / p95)</td><td class="bad">—</td><td class="ok">24 tx/s · 46 ms / 48 ms</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Slide 7: Live Demo Script -->
+  <section class="slide">
+    <div class="eyebrow">06 · Live Demonstration Flow (3 Minutes)</div>
+    <h2>Watch It Survive Real Faults in Real Time</h2>
+    <div class="grid-2">
+      <div class="box">
+        <h3>Normal &amp; Duplicate Scenarios</h3>
+        <ul>
+          <li><strong>Step 1:</strong> Concurrent Burst — 5 simultaneous payments across all 3 nodes.</li>
+          <li><strong>Step 2:</strong> Replay Attack — exact retry returns cached state (<code>0</code> extra debit).</li>
+          <li><strong>Step 3:</strong> Payload Conflict — tampered amount rejected with HTTP <code>409</code>.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Fault, Recovery &amp; Integrity</h3>
+        <ul>
+          <li><strong>Step 4:</strong> Partition <code>node-processor</code> + hard-kill <code>node-merchant</code> PID.</li>
+          <li><strong>Step 5:</strong> Restart node, simulate orphan <code>PENDING</code>, run Reconciliation → <code>ZERO DRIFT</code> + Unresolved Queue!</li>
+          <li><strong>Step 6:</strong> Simulate WAL Tamper → live <code>TAMPERED!</code> alert → restore clean WAL.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 8: Limitations & Production Path -->
+  <section class="slide">
+    <div class="eyebrow">07 · Honest Limitations &amp; Production Roadmap</div>
+    <h2>Transparent Engineering Boundaries</h2>
+    <div class="grid-2">
+      <div class="box">
+        <h3>Current Prototype Limitations</h3>
+        <ul>
+          <li>Minority partition (2/3 down) prioritizes <strong>safety over availability</strong> — pauses finalization into review queue.</li>
+          <li>Single-host simulation (<code>127.0.0.1</code>); fictional closed-loop accounts only.</li>
+          <li>Short <code>5s</code> orphan TTL tuned for live judging; no WAL log compaction yet.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Path to Production</h3>
+        <ul>
+          <li>mTLS + signed JWT identities across multi-region failure domains.</li>
+          <li>Raft/Paxos leader election with PostgreSQL <code>synchronous_commit = on</code>.</li>
+          <li>OpenTelemetry alerts + dual-approval RBAC on manual resolution endpoints.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 9: Close -->
+  <section class="slide">
+    <div class="eyebrow">08 · Summary &amp; Disclosures</div>
+    <h1>Correct by Construction.<br/>Verifiable Under Failure.</h1>
+    <p class="subtitle">Built with pure Node.js built-ins (zero third-party runtime dependencies) during INVENTRA 2026. All metrics reproduced directly via <code>node scripts/benchmark.js</code>. Fictional simulated data only.</p>
+    <div class="pill-row">
+      <span class="pill">Dashboard: http://127.0.0.1:4000</span>
+      <span class="pill">Benchmark: node scripts/benchmark.js</span>
+      <span class="pill">Walkthrough: node scripts/demo-walkthrough.js</span>
+    </div>
+  </section>
+
+  <div class="nav">
+    <div>AegisLedger · PS-02 · Press ← / → or Ctrl+P to export PDF</div>
+    <div>
+      <button onclick="move(-1)">← Prev</button>
+      <span id="counter" style="margin:0 12px;">1 / 9</span>
+      <button onclick="move(1)">Next →</button>
+    </div>
+  </div>
+
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    let idx = 0;
+    function show(n) {
+      idx = (n + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      document.getElementById('counter').textContent = `${idx + 1} / ${slides.length}`;
+    }
+    function move(d) { show(idx + d); }
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') move(1);
+      if (e.key === 'ArrowLeft') move(-1);
+    });
+  </script>
+</body>
+</html>
